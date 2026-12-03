@@ -13,6 +13,8 @@ readme = "README.md"
 [features]
 # The #[derive(Reflect)] macro: native struct -> Schema.
 derive = ["dep:schemapb-derive"]
+# Reflection adapter for generated prost validators.
+prost = ["dep:num-traits", "dep:prost-reflect"]
 # Field types with a format of their own (chrono types are always on).
 uuid = ["dep:uuid"]
 url = ["dep:url"]
@@ -20,6 +22,8 @@ url = ["dep:url"]
 [dependencies]
 schemapb-derive = { version = "0.0.0", path = "derive", optional = true }
 prost = "0.14"
+prost-reflect = { version = "0.16", optional = true }
+num-traits = { version = "0.2", optional = true }
 pbjson = "0.8"
 pbjson-types = "0.8"
 serde = { version = "1", features = ["derive"] }

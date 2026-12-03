@@ -15,6 +15,8 @@ pub mod lookup;
 pub mod messages;
 pub mod model;
 pub mod native;
+#[cfg(feature = "prost")]
+pub mod prost;
 pub mod reflect;
 #[cfg(feature = "derive")]
 pub use schemapb_derive::{Reflect, Validate};

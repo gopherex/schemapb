@@ -103,6 +103,27 @@ Rust types keep their honest kinds and ranges:
 The schema compiles once per type on first use (`Type::validator()`); a
 CEL rule or a pattern with an error panics there with the type's name.
 
+## Validating protobuf messages (feature `prost`)
+
+Enable `prost` and use [protoc-gen-rust-schemapb](https://github.com/gopherex/protoc-gen-schemapb)
+with `protoc-gen-prost` to implement the same `Validate` trait on generated
+messages. The messages do not need Serde. The generator uses the proto
+options as the only source of rules and emits `include!`-ready Rust files.
+The generated crate supplies its existing `crate::descriptor_pool()`.
+
+- `value.validate()` returns `Result<Report, Invalid>` as for derived structs.
+- `value.validation_result()` returns the protobuf `ValidationResult` with
+  schema identity, stable codes and wire field numbers. Rule failures are
+  in `Ok(result)`; `Err` means the value could not be projected.
+- `value.resolved()` returns a new message with defaults, normalized values
+  and computed fields. On failure the original is unchanged.
+
+The runtime compiles each validator once per message type. Calls project the prost wire
+value through its descriptor; options such as `bytes` and `btree_map` do
+not affect presence or validation. Native `#[derive(Validate)]` still uses
+Serde. Generic code that separately serializes `T` must declare `Serialize`
+as its own bound; it is not implied by `T: Validate`.
+
 ## Dynamic schemas: fields defined at run time
 
 A tracker's custom fields, a form built by its users: the schema is data,

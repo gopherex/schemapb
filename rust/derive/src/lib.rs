@@ -884,6 +884,16 @@ fn validate(input: &DeriveInput) -> syn::Result<TokenStream2> {
     ));
     Ok(quote! {
         impl #impl_generics ::schemapb::Validate for #ident #ty_generics #where_clause {
+            type Model = ::schemapb::model::SerdeModel;
+
+            fn validator() -> &'static ::schemapb::Validator {
+                ::schemapb::model::cached::<Self>()
+            }
+
+            fn model(&self) -> ::std::result::Result<Self::Model, ::schemapb::Invalid> {
+                ::schemapb::model::SerdeModel::new(self)
+            }
+
             fn schema_id() -> ::schemapb::gen::schemapb::SchemaIdentity {
                 ::schemapb::gen::schemapb::SchemaIdentity {
                     namespace: ::std::string::String::from(#namespace),

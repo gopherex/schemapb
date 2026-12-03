@@ -82,13 +82,13 @@ impl Report {
         self.violations.iter().filter(move |v| v.path == path)
     }
 
-    fn from_result(result: &ValidationResult) -> Self {
+    pub(crate) fn from_result(result: &ValidationResult) -> Self {
         Self {
             violations: result.errors.iter().map(violation).collect(),
         }
     }
 
-    fn into_outcome(self) -> Result<Self, Invalid> {
+    pub(crate) fn into_outcome(self) -> Result<Self, Invalid> {
         if self.is_valid() {
             Ok(self)
         } else {
