@@ -58,7 +58,7 @@ pub fn from_pool(
 
 impl Model for ProstModel {
     fn values(&mut self) -> Result<NativeStruct, Invalid> {
-        project::object(&self.message, self.any_types).map_err(projection_error)
+        project::object(&self.message, Mapping::new(self.any_types)).map_err(projection_error)
     }
 
     fn annotate(&self, result: &mut ValidationResult) {
@@ -102,13 +102,41 @@ impl Model for ProstModel {
 
 impl<T: Message + Default> Restore<T> for ProstModel {
     fn restore(mut self, values: NativeStruct) -> Result<T, Invalid> {
-        writeback::object(&mut self.message, values, self.any_types).map_err(projection_error)?;
+        writeback::object(&mut self.message, values, Mapping::new(self.any_types))
+            .map_err(projection_error)?;
         self.message.transcode_to().map_err(projection_error)
     }
 }
 
 fn projection_error(error: impl std::fmt::Display) -> Invalid {
     encoding(&format!("protobuf projection: {error}"))
+}
+
+// One budget per path, shared by the message and any payload it unpacks.
+// Matching prost's default bounds the adapter even across separate decodes.
+const MAX_NESTING: u8 = 100;
+
+#[derive(Clone, Copy)]
+struct Mapping<'a> {
+    any_types: &'a [&'a str],
+    remaining: u8,
+}
+
+impl<'a> Mapping<'a> {
+    const fn new(any_types: &'a [&'a str]) -> Self {
+        Self {
+            any_types,
+            remaining: MAX_NESTING,
+        }
+    }
+
+    fn nested(self) -> Result<Self, String> {
+        let remaining = self
+            .remaining
+            .checked_sub(1)
+            .ok_or_else(|| "protobuf nesting budget exhausted".to_owned())?;
+        Ok(Self { remaining, ..self })
+    }
 }
 
 const ANY: &str = "google.protobuf.Any";
@@ -120,6 +148,9 @@ fn any_descriptor(
     types: &[&str],
     url: &str,
 ) -> Result<Option<MessageDescriptor>, String> {
+    // Keep the original URL as the discriminator: annotated Any fields
+    // permit exactly the canonical URLs in their generated union. Other
+    // URLs are opaque and cannot match that union by name alone.
     let Some(name) = url
         .strip_prefix(ANY_PREFIX)
         .filter(|name| types.contains(name))
@@ -146,4 +177,35 @@ fn wrapper(name: &str) -> bool {
             | "google.protobuf.StringValue"
             | "google.protobuf.BytesValue"
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{project, Mapping};
+    use prost_reflect::{DescriptorPool, DynamicMessage};
+
+    #[test]
+    fn budget_is_shared_across_nested_messages() {
+        let pool = DescriptorPool::global();
+        let mut msg = DynamicMessage::new(
+            pool.get_message_by_name("google.protobuf.SourceCodeInfo")
+                .unwrap(),
+        );
+        msg.transcode_from(&prost_reflect::prost_types::SourceCodeInfo {
+            location: vec![prost_reflect::prost_types::source_code_info::Location::default()],
+        })
+        .unwrap();
+        assert!(project::object(&msg, Mapping::new(&[])).is_ok());
+        assert_eq!(
+            project::object(
+                &msg,
+                Mapping {
+                    any_types: &[],
+                    remaining: 0
+                }
+            )
+            .unwrap_err(),
+            "protobuf nesting budget exhausted"
+        );
+    }
 }

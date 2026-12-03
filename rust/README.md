@@ -120,7 +120,10 @@ The generated crate supplies its existing `crate::descriptor_pool()`.
 
 The runtime compiles each validator once per message type. Calls project the prost wire
 value through its descriptor; options such as `bytes` and `btree_map` do
-not affect presence or validation. Native `#[derive(Validate)]` still uses
+not affect presence or validation. Projection and writeback share a nesting
+limit of 100, counting across packed `Any` messages. An annotated `Any`
+accepts only the canonical type URLs declared by its schema; an unannotated
+`Any` without a listed type is opaque. Native `#[derive(Validate)]` still uses
 Serde. Generic code that separately serializes `T` must declare `Serialize`
 as its own bound; it is not implied by `T: Validate`.
 

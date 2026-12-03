@@ -8,12 +8,12 @@ use prost_reflect::{
 
 use crate::value::{as_double, as_int, as_uint, Native, NativeStruct};
 
-use super::{any_descriptor, project::text, wrapper, ANY, ANY_KEY};
+use super::{any_descriptor, project::text, wrapper, Mapping, ANY, ANY_KEY};
 
 pub(super) fn object(
     msg: &mut DynamicMessage,
     mut values: NativeStruct,
-    types: &[&str],
+    mapping: Mapping<'_>,
 ) -> Result<(), String> {
     for field in msg.descriptor().fields() {
         let Some(value) = values.remove(field.name()) else {
@@ -24,7 +24,7 @@ pub(super) fn object(
             continue;
         }
         let previous = msg.get_field(&field);
-        let value = field_value(&field, previous.as_ref(), value, types)
+        let value = field_value(&field, previous.as_ref(), value, mapping)
             .map_err(|error| format!("{}: {error}", field.full_name()))?;
         msg.try_set_field(&field, value).map_err(text)?;
     }
@@ -35,14 +35,14 @@ fn field_value(
     field: &FieldDescriptor,
     previous: &Value,
     value: Native,
-    types: &[&str],
+    mapping: Mapping<'_>,
 ) -> Result<Value, String> {
     let kind = field.kind();
     match (previous, value) {
         (Value::List(old), Native::List(list)) => list
             .into_iter()
             .enumerate()
-            .map(|(i, value)| singular(&kind, old.get(i), value, types))
+            .map(|(i, value)| singular(&kind, old.get(i), value, mapping))
             .collect::<Result<_, _>>()
             .map(Value::List),
         (Value::Map(old), Native::Struct(map)) => {
@@ -54,13 +54,13 @@ fn field_value(
             map.into_iter()
                 .map(|(key, value)| {
                     let key = map_key(&key_kind, key)?;
-                    let entry = singular(&kind, old.get(&key), value, types)?;
+                    let entry = singular(&kind, old.get(&key), value, mapping)?;
                     Ok((key, entry))
                 })
                 .collect::<Result<HashMap<_, _>, String>>()
                 .map(Value::Map)
         }
-        (_, value) => singular(&kind, Some(previous), value, types),
+        (_, value) => singular(&kind, Some(previous), value, mapping),
     }
 }
 
@@ -85,12 +85,17 @@ fn singular(
     kind: &Kind,
     previous: Option<&Value>,
     value: Native,
-    types: &[&str],
+    mapping: Mapping<'_>,
 ) -> Result<Value, String> {
     let resolved = match (kind, value) {
         (Kind::Message(desc), value) => {
-            return message(desc, previous.and_then(Value::as_message), value, types)
-                .map(Value::Message)
+            return message(
+                desc,
+                previous.and_then(Value::as_message),
+                value,
+                mapping.nested()?,
+            )
+            .map(Value::Message)
         }
         (Kind::Bool, Native::Bool(v)) => Some(Value::Bool(v)),
         (Kind::String, Native::Str(v)) => Some(Value::String(v)),
@@ -127,7 +132,7 @@ fn message(
     desc: &MessageDescriptor,
     previous: Option<&DynamicMessage>,
     value: Native,
-    types: &[&str],
+    mapping: Mapping<'_>,
 ) -> Result<DynamicMessage, String> {
     let mut msg =
         if desc.parent_file().package_name() != "google.protobuf" || desc.full_name() == ANY {
@@ -145,12 +150,15 @@ fn message(
             msg.transcode_from(&v).map_err(text)?;
         }
         ("google.protobuf.Struct", Native::Struct(v)) => {
-            msg.transcode_from(&json_struct(v)?).map_err(text)?;
+            msg.transcode_from(&json_struct(v, mapping)?)
+                .map_err(text)?;
         }
         ("google.protobuf.ListValue", Native::List(v)) => {
-            msg.transcode_from(&json_list(v)?).map_err(text)?;
+            msg.transcode_from(&json_list(v, mapping)?).map_err(text)?;
         }
-        ("google.protobuf.Value", v) => msg.transcode_from(&json_value(v)?).map_err(text)?,
+        ("google.protobuf.Value", v) => {
+            msg.transcode_from(&json_value(v, mapping)?).map_err(text)?;
+        }
         ("google.protobuf.FieldMask", Native::List(v)) => {
             let paths = v
                 .into_iter()
@@ -162,12 +170,12 @@ fn message(
             msg.transcode_from(&pbjson_types::FieldMask { paths })
                 .map_err(text)?;
         }
-        (ANY, Native::Struct(v)) => return any(msg, v, types),
+        (ANY, Native::Struct(v)) => return any(msg, v, mapping),
         (name, v) if wrapper(name) => {
             let f = desc
                 .get_field(1)
                 .expect("well-known wrapper has a value field");
-            let v = singular(&f.kind(), None, v, types)?;
+            let v = singular(&f.kind(), None, v, mapping)?;
             msg.try_set_field(&f, v).map_err(text)?;
         }
         (
@@ -181,7 +189,7 @@ fn message(
         ) => {
             return Err(format!("resolved value does not fit {}", desc.full_name()));
         }
-        (_, Native::Struct(v)) => object(&mut msg, v, types)?,
+        (_, Native::Struct(v)) => object(&mut msg, v, mapping)?,
         _ => return Err(format!("resolved value does not fit {}", desc.full_name())),
     }
     Ok(msg)
@@ -190,7 +198,7 @@ fn message(
 fn any(
     msg: DynamicMessage,
     mut values: NativeStruct,
-    types: &[&str],
+    mapping: Mapping<'_>,
 ) -> Result<DynamicMessage, String> {
     let mut any: pbjson_types::Any = msg.transcode_to().map_err(text)?;
     let url = match values.remove(ANY_KEY) {
@@ -198,15 +206,16 @@ fn any(
         _ => any.type_url.clone(),
     };
     let desc = msg.descriptor();
-    let Some(inner) = any_descriptor(&desc, types, &url)? else {
+    let Some(inner) = any_descriptor(&desc, mapping.any_types, &url)? else {
         return Ok(msg);
     };
+    let nested = mapping.nested()?;
     let mut inner = if url == any.type_url {
         DynamicMessage::decode(inner, std::mem::take(&mut any.value)).map_err(text)?
     } else {
         DynamicMessage::new(inner)
     };
-    object(&mut inner, values, types)?;
+    object(&mut inner, values, nested)?;
     any.type_url = url;
     any.value = inner.encode_to_vec().into();
     let mut result = DynamicMessage::new(desc);
@@ -214,30 +223,30 @@ fn any(
     Ok(result)
 }
 
-fn json_struct(value: NativeStruct) -> Result<pbjson_types::Struct, String> {
+fn json_struct(value: NativeStruct, mapping: Mapping<'_>) -> Result<pbjson_types::Struct, String> {
     value
         .into_iter()
-        .map(|(k, v)| json_value(v).map(|v| (k, v)))
+        .map(|(k, v)| json_value(v, mapping.nested()?).map(|v| (k, v)))
         .collect::<Result<_, _>>()
         .map(|fields| pbjson_types::Struct { fields })
 }
 
-fn json_list(value: Vec<Native>) -> Result<pbjson_types::ListValue, String> {
+fn json_list(value: Vec<Native>, mapping: Mapping<'_>) -> Result<pbjson_types::ListValue, String> {
     value
         .into_iter()
-        .map(json_value)
+        .map(|v| json_value(v, mapping.nested()?))
         .collect::<Result<_, _>>()
         .map(|values| pbjson_types::ListValue { values })
 }
 
-fn json_value(value: Native) -> Result<pbjson_types::Value, String> {
+fn json_value(value: Native, mapping: Mapping<'_>) -> Result<pbjson_types::Value, String> {
     use pbjson_types::value::Kind as J;
     let kind = match value {
         Native::Null => J::NullValue(0),
         Native::Bool(v) => J::BoolValue(v),
         Native::Str(v) => J::StringValue(v),
-        Native::Struct(v) => J::StructValue(json_struct(v)?),
-        Native::List(v) => J::ListValue(json_list(v)?),
+        Native::Struct(v) => J::StructValue(json_struct(v, mapping.nested()?)?),
+        Native::List(v) => J::ListValue(json_list(v, mapping.nested()?)?),
         v => J::NumberValue(as_double(&v).ok_or_else(|| "expected JSON value".to_owned())?),
     };
     Ok(pbjson_types::Value { kind: Some(kind) })
