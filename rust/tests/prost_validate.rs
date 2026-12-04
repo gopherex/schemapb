@@ -94,3 +94,41 @@ fn a_prost_value_can_resolve_without_serde() {
     assert!(id.validate().unwrap().is_valid());
     assert_eq!(id.resolved().unwrap(), id);
 }
+
+#[test]
+fn the_catalog_links_only_reachable_recursive_definitions() {
+    use schemapb::gen::schemapb::{
+        schema::field::{r#ref::Target, Kind, Ref},
+        schema::Field,
+        Schema,
+    };
+    use std::collections::HashMap;
+
+    let schema = |name: &str, target: &str| Schema {
+        id: Some(SchemaIdentity {
+            name: name.into(),
+            ..Default::default()
+        }),
+        fields: vec![Field {
+            name: "child".into(),
+            kind: Some(Kind::Ref(Ref {
+                target: Some(Target::Name(target.into())),
+                ..Default::default()
+            })),
+            ..Default::default()
+        }],
+        ..Default::default()
+    };
+    let catalog = Schema {
+        defs: HashMap::from([
+            ("Root".into(), schema("Root", "Child")),
+            ("Child".into(), schema("Child", "Child")),
+            ("Unreachable".into(), schema("Unreachable", "Missing")),
+        ]),
+        ..Default::default()
+    };
+    let raw = catalog.encode_to_vec().leak();
+    let validator = schemapb::prost::compile_catalog(raw, "Root");
+    assert_eq!(validator.schema().defs.len(), 1);
+    assert_eq!(validator.schema().defs["Child"], catalog.defs["Child"]);
+}

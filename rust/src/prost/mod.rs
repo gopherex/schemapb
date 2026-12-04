@@ -8,6 +8,9 @@ use crate::model::{encoding, Model, Restore};
 use crate::value::NativeStruct;
 use crate::{Invalid, Validator};
 
+mod catalog;
+pub use catalog::compile_catalog;
+
 mod project;
 mod writeback;
 

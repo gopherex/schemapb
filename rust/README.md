@@ -118,7 +118,11 @@ The generated crate supplies its existing `crate::descriptor_pool()`.
 - `value.resolved()` returns a new message with defaults, normalized values
   and computed fields. On failure the original is unchanged.
 
-The runtime compiles each validator once per message type. Calls project the prost wire
+Current Rust bindings embed one binary schema catalog per generation request.
+At first use, the runtime links only the message's reachable definitions, then
+compiles that validator once per type. The catalog does not embed descriptions
+inferred from proto source comments; explicit schema options are retained.
+Calls project the prost wire
 value through its descriptor; options such as `bytes` and `btree_map` do
 not affect presence or validation. Projection and writeback share a nesting
 limit of 100, counting across packed `Any` messages. An annotated `Any`
