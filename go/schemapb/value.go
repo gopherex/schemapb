@@ -458,14 +458,14 @@ func canonicalValue(
 
 		return FromGo(x)
 	case *Schema_Field_Duration_:
-		d, ok := x.(time.Duration)
+		d, ok := asDuration(x)
 		if !ok {
 			return nil, fmt.Errorf("field %s: %T is not a duration", f.GetName(), x)
 		}
 
 		return DurationV(d), nil
 	case *Schema_Field_Timestamp_:
-		t, ok := x.(time.Time)
+		t, ok := asTimestamp(x)
 		if !ok {
 			return nil, fmt.Errorf("field %s: %T is not a timestamp", f.GetName(), x)
 		}

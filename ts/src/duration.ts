@@ -4,9 +4,10 @@
  * string inputs accept Go's `time.ParseDuration` syntax ("2h45m", "-1.5s").
  */
 
-import { create } from "@bufbuild/protobuf";
+import { create, isMessage } from "@bufbuild/protobuf";
 import type { Duration, Timestamp } from "@bufbuild/protobuf/wkt";
 import { DurationSchema, TimestampSchema } from "@bufbuild/protobuf/wkt";
+import type { Native } from "./value.js";
 
 const NANOS = 1_000_000_000n;
 
@@ -154,4 +155,24 @@ export function parseRfc3339(s: string): Timestamp | undefined {
     return undefined;
   }
   return timestampFromMillis(ms);
+}
+
+export function asDurationNative(val: Native): Duration | undefined {
+  if (isMessage(val, DurationSchema)) {
+    return val;
+  }
+  if (typeof val === "string") {
+    return parseGoDuration(val);
+  }
+  return undefined;
+}
+
+export function asTimestampNative(val: Native): Timestamp | undefined {
+  if (isMessage(val, TimestampSchema)) {
+    return val;
+  }
+  if (typeof val === "string") {
+    return parseRfc3339(val);
+  }
+  return undefined;
 }

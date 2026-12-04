@@ -20,7 +20,7 @@ import {
   resolve,
 } from "./compute.js";
 import { joinPath } from "./descriptor.js";
-import { durationNanos, parseGoDuration, parseRfc3339, timestampNanos } from "./duration.js";
+import { asDurationNative, asTimestampNative, durationNanos, timestampNanos } from "./duration.js";
 import type { Engine } from "./engine.js";
 import type { ValidationError, ValidationResult } from "./gen/schemapb/errors_pb.js";
 import {
@@ -853,16 +853,6 @@ function checkChoice(
   return [verr(path, ErrorCode.CHOICE_NOT_ALLOWED, "options", listV(...expected), actual)];
 }
 
-function asDurationNative(val: Native): Duration | undefined {
-  if (isMessage(val, DurationSchema)) {
-    return val;
-  }
-  if (typeof val === "string") {
-    return parseGoDuration(val);
-  }
-  return undefined;
-}
-
 function checkDuration(path: string, val: Native, k: Schema_Field_Duration): ValidationError[] {
   const d = asDurationNative(val);
   if (d === undefined) {
@@ -886,16 +876,6 @@ function checkDuration(path: string, val: Native, k: Schema_Field_Duration): Val
     add(ErrorCode.LTE_VIOLATED, "lte", k.lte);
   }
   return out;
-}
-
-function asTimestampNative(val: Native): Timestamp | undefined {
-  if (isMessage(val, TimestampSchema)) {
-    return val;
-  }
-  if (typeof val === "string") {
-    return parseRfc3339(val);
-  }
-  return undefined;
 }
 
 function checkTimestamp(path: string, val: Native, k: Schema_Field_Timestamp): ValidationError[] {

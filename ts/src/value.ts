@@ -24,6 +24,7 @@ import type { Duration, Timestamp } from "@bufbuild/protobuf/wkt";
 import { DurationSchema, TimestampSchema } from "@bufbuild/protobuf/wkt";
 import { isBytes, localBytes } from "./bytes.js";
 import { objectSchema } from "./compute.js";
+import { asDurationNative, asTimestampNative } from "./duration.js";
 import type { Schema, Schema_Field } from "./gen/schemapb/schema_pb.js";
 import type { StructValue, Value } from "./gen/schemapb/value_pb.js";
 import {
@@ -355,12 +356,16 @@ export function canonicalValue(
       }
       return fromNative(x);
     }
-    case "duration":
-      return isMessage(x, DurationSchema) ? durationV(x) : fail(`field ${f.name}: not a duration`);
-    case "timestamp":
-      return isMessage(x, TimestampSchema)
-        ? timestampV(x)
-        : fail(`field ${f.name}: not a timestamp`);
+    case "duration": {
+      const duration = asDurationNative(x);
+      return duration === undefined ? fail(`field ${f.name}: not a duration`) : durationV(duration);
+    }
+    case "timestamp": {
+      const timestamp = asTimestampNative(x);
+      return timestamp === undefined
+        ? fail(`field ${f.name}: not a timestamp`)
+        : timestampV(timestamp);
+    }
     case "list": {
       if (!Array.isArray(x)) {
         fail(`field ${f.name}: not a list`);

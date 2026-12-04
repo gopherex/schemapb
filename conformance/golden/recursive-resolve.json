@@ -3172,6 +3172,385 @@
     }
   },
   {
+    "name": "duration-string-without-coerce",
+    "schema": {
+      "id": {
+        "namespace": "conformance",
+        "name": "recursive_resolve",
+        "version": "v1.0.0"
+      },
+      "fields": [
+        {
+          "name": "warmup",
+          "duration": {}
+        }
+      ],
+      "defs": {
+        "bad": {
+          "fields": [
+            {
+              "name": "timeout",
+              "int64": {},
+              "normalize": "this.missing"
+            }
+          ]
+        },
+        "db": {
+          "fields": [
+            {
+              "name": "port",
+              "int64": {
+                "default": "5432"
+              }
+            }
+          ]
+        },
+        "fixed": {
+          "fields": [
+            {
+              "name": "port",
+              "int64": {
+                "default": "7"
+              },
+              "immutable": true
+            }
+          ]
+        }
+      }
+    },
+    "input": {
+      "fields": {
+        "warmup": {
+          "stringValue": "7s"
+        }
+      }
+    },
+    "result": {},
+    "report": {},
+    "baked": {
+      "fields": {
+        "warmup": {
+          "durationValue": "7s"
+        }
+      }
+    }
+  },
+  {
+    "name": "duration-zero-without-coerce",
+    "schema": {
+      "id": {
+        "namespace": "conformance",
+        "name": "recursive_resolve",
+        "version": "v1.0.0"
+      },
+      "fields": [
+        {
+          "name": "warmup",
+          "duration": {}
+        }
+      ],
+      "defs": {
+        "bad": {
+          "fields": [
+            {
+              "name": "timeout",
+              "int64": {},
+              "normalize": "this.missing"
+            }
+          ]
+        },
+        "db": {
+          "fields": [
+            {
+              "name": "port",
+              "int64": {
+                "default": "5432"
+              }
+            }
+          ]
+        },
+        "fixed": {
+          "fields": [
+            {
+              "name": "port",
+              "int64": {
+                "default": "7"
+              },
+              "immutable": true
+            }
+          ]
+        }
+      }
+    },
+    "input": {
+      "fields": {
+        "warmup": {
+          "stringValue": "0s"
+        }
+      }
+    },
+    "result": {},
+    "report": {},
+    "baked": {
+      "fields": {
+        "warmup": {
+          "durationValue": "0s"
+        }
+      }
+    }
+  },
+  {
+    "name": "timestamp-string-without-coerce",
+    "schema": {
+      "id": {
+        "namespace": "conformance",
+        "name": "recursive_resolve",
+        "version": "v1.0.0"
+      },
+      "fields": [
+        {
+          "name": "windows",
+          "list": {
+            "items": [
+              {
+                "map": {
+                  "valueField": {
+                    "name": "at",
+                    "timestamp": {}
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "defs": {
+        "bad": {
+          "fields": [
+            {
+              "name": "timeout",
+              "int64": {},
+              "normalize": "this.missing"
+            }
+          ]
+        },
+        "db": {
+          "fields": [
+            {
+              "name": "port",
+              "int64": {
+                "default": "5432"
+              }
+            }
+          ]
+        },
+        "fixed": {
+          "fields": [
+            {
+              "name": "port",
+              "int64": {
+                "default": "7"
+              },
+              "immutable": true
+            }
+          ]
+        }
+      }
+    },
+    "input": {
+      "fields": {
+        "windows": {
+          "listValue": {
+            "items": [
+              {
+                "structValue": {
+                  "fields": {
+                    "start": {
+                      "stringValue": "2026-01-02T03:04:05.123+03:00"
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    "result": {},
+    "report": {},
+    "baked": {
+      "fields": {
+        "windows": {
+          "listValue": {
+            "items": [
+              {
+                "structValue": {
+                  "fields": {
+                    "start": {
+                      "timestampValue": "2026-01-02T00:04:05.123Z"
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
+    "name": "duration-invalid-without-coerce",
+    "schema": {
+      "id": {
+        "namespace": "conformance",
+        "name": "recursive_resolve",
+        "version": "v1.0.0"
+      },
+      "fields": [
+        {
+          "name": "warmup",
+          "duration": {}
+        }
+      ],
+      "defs": {
+        "bad": {
+          "fields": [
+            {
+              "name": "timeout",
+              "int64": {},
+              "normalize": "this.missing"
+            }
+          ]
+        },
+        "db": {
+          "fields": [
+            {
+              "name": "port",
+              "int64": {
+                "default": "5432"
+              }
+            }
+          ]
+        },
+        "fixed": {
+          "fields": [
+            {
+              "name": "port",
+              "int64": {
+                "default": "7"
+              },
+              "immutable": true
+            }
+          ]
+        }
+      }
+    },
+    "input": {
+      "fields": {
+        "warmup": {
+          "stringValue": "not-a-duration"
+        }
+      }
+    },
+    "result": {
+      "errors": [
+        {
+          "path": "warmup",
+          "code": "ERROR_CODE_TYPE_MISMATCH",
+          "expected": {
+            "stringValue": "duration"
+          },
+          "actual": {
+            "stringValue": "not-a-duration"
+          },
+          "severity": "SEVERITY_ERROR",
+          "pathSegments": [
+            {
+              "key": "warmup"
+            }
+          ]
+        }
+      ]
+    },
+    "report": {}
+  },
+  {
+    "name": "timestamp-invalid-without-coerce",
+    "schema": {
+      "id": {
+        "namespace": "conformance",
+        "name": "recursive_resolve",
+        "version": "v1.0.0"
+      },
+      "fields": [
+        {
+          "name": "started_at",
+          "timestamp": {}
+        }
+      ],
+      "defs": {
+        "bad": {
+          "fields": [
+            {
+              "name": "timeout",
+              "int64": {},
+              "normalize": "this.missing"
+            }
+          ]
+        },
+        "db": {
+          "fields": [
+            {
+              "name": "port",
+              "int64": {
+                "default": "5432"
+              }
+            }
+          ]
+        },
+        "fixed": {
+          "fields": [
+            {
+              "name": "port",
+              "int64": {
+                "default": "7"
+              },
+              "immutable": true
+            }
+          ]
+        }
+      }
+    },
+    "input": {
+      "fields": {
+        "started_at": {
+          "stringValue": "not-a-timestamp"
+        }
+      }
+    },
+    "result": {
+      "errors": [
+        {
+          "path": "started_at",
+          "code": "ERROR_CODE_TYPE_MISMATCH",
+          "expected": {
+            "stringValue": "timestamp (RFC3339)"
+          },
+          "actual": {
+            "stringValue": "not-a-timestamp"
+          },
+          "severity": "SEVERITY_ERROR",
+          "pathSegments": [
+            {
+              "key": "started_at"
+            }
+          ]
+        }
+      ]
+    },
+    "report": {}
+  },
+  {
     "name": "duration-list",
     "schema": {
       "id": {

@@ -30,6 +30,7 @@ from schemapb._gen.schemapb import (
     StructValue,
     Value,
 )
+from schemapb.duration import parse_go_duration, parse_rfc3339
 
 # Recursive alias: the container members stay as forward references (they
 # must — the alias refers to itself), hence the quoted members.
@@ -242,6 +243,22 @@ def _integer_choice_value(f: SchemaField, x: Native) -> Value | None:
     return None
 
 
+def as_duration(val: Native) -> dt.timedelta | None:
+    if isinstance(val, dt.timedelta):
+        return val
+    if isinstance(val, str):
+        return parse_go_duration(val)
+    return None
+
+
+def as_timestamp(val: Native) -> dt.datetime | None:
+    if isinstance(val, dt.datetime):
+        return val
+    if isinstance(val, str):
+        return parse_rfc3339(val)
+    return None
+
+
 def canonical_value(
     f: SchemaField,
     x: Native,
@@ -287,15 +304,17 @@ def canonical_value(
     if f.choice is not None or f.json is not None:
         return from_native(x)
     if f.duration is not None:
+        duration = as_duration(x)
         return (
-            duration_v(x)
-            if isinstance(x, dt.timedelta)
+            duration_v(duration)
+            if duration is not None
             else _fail(f"field {f.name}: not a duration")
         )
     if f.timestamp is not None:
+        timestamp = as_timestamp(x)
         return (
-            timestamp_v(x)
-            if isinstance(x, dt.datetime)
+            timestamp_v(timestamp)
+            if timestamp is not None
             else _fail(f"field {f.name}: not a timestamp")
         )
     if f.list is not None:

@@ -16,7 +16,24 @@
 
 use std::collections::BTreeMap;
 
+use crate::duration::{parse_go_duration, parse_rfc3339};
 use crate::gen::schemapb::{schema, value::Kind, ListValue, Schema, StructValue, Value};
+
+pub(crate) fn as_duration_native(val: &Native) -> Option<pbjson_types::Duration> {
+    match val {
+        Native::Duration(d) => Some(*d),
+        Native::Str(s) => parse_go_duration(s),
+        _ => None,
+    }
+}
+
+pub(crate) fn as_timestamp_native(val: &Native) -> Option<pbjson_types::Timestamp> {
+    match val {
+        Native::Timestamp(t) => Some(*t),
+        Native::Str(s) => parse_rfc3339(s),
+        _ => None,
+    }
+}
 
 /// The generated field type (prost nests it under `schema`).
 pub type SchemaField = schema::Field;
@@ -320,14 +337,12 @@ pub(crate) fn canonical_resolved(
             Native::Bytes(b) => Ok(bytes_v(b.clone())),
             _ => fail("not bytes"),
         },
-        K::Duration(_) => match x {
-            Native::Duration(d) => Ok(duration_v(*d)),
-            _ => fail("not a duration"),
-        },
-        K::Timestamp(_) => match x {
-            Native::Timestamp(t) => Ok(timestamp_v(*t)),
-            _ => fail("not a timestamp"),
-        },
+        K::Duration(_) => {
+            as_duration_native(x).map_or_else(|| fail("not a duration"), |d| Ok(duration_v(d)))
+        }
+        K::Timestamp(_) => {
+            as_timestamp_native(x).map_or_else(|| fail("not a timestamp"), |t| Ok(timestamp_v(t)))
+        }
         K::List(l) => match x {
             Native::List(items) => {
                 let mut out = Vec::with_capacity(items.len());

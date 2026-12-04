@@ -41,7 +41,6 @@ from schemapb.compute import (
     resolve,
 )
 from schemapb.descriptor import join_path
-from schemapb.duration import parse_go_duration, parse_rfc3339
 from schemapb.messages import MESSAGE_TEMPLATES, render_message
 from schemapb.path import path_segments
 from schemapb.render import display_string, native_equals
@@ -49,8 +48,10 @@ from schemapb.typed import Format
 from schemapb.value import (
     Native,
     NativeStruct,
+    as_duration,
     as_float,
     as_int,
+    as_timestamp,
     as_uint,
     bytes_v,
     canonical_value,
@@ -659,16 +660,8 @@ def _check_choice(
     return [_verr(path, ErrorCode.CHOICE_NOT_ALLOWED, "options", list_v(*expected), actual)]
 
 
-def _as_duration(val: Native) -> dt.timedelta | None:
-    if isinstance(val, dt.timedelta):
-        return val
-    if isinstance(val, str):
-        return parse_go_duration(val)
-    return None
-
-
 def _check_duration(path: str, val: Native, k: SchemaFieldDuration) -> list[ValidationError]:
-    d = _as_duration(val)
+    d = as_duration(val)
     if d is None:
         return [_type_err(path, "duration", val)]
     out: list[ValidationError] = []
@@ -687,16 +680,8 @@ def _check_duration(path: str, val: Native, k: SchemaFieldDuration) -> list[Vali
     return out
 
 
-def _as_timestamp(val: Native) -> dt.datetime | None:
-    if isinstance(val, dt.datetime):
-        return val
-    if isinstance(val, str):
-        return parse_rfc3339(val)
-    return None
-
-
 def _check_timestamp(path: str, val: Native, k: SchemaFieldTimestamp) -> list[ValidationError]:
-    ts = _as_timestamp(val)
+    ts = as_timestamp(val)
     if ts is None:
         return [_type_err(path, "timestamp (RFC3339)", val)]
     out: list[ValidationError] = []

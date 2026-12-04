@@ -7,7 +7,7 @@ use crate::compute::{
     default_value, expr_err, field_is_active, is_tuple, list_item_def, object_schema, ref_def_key,
 };
 use crate::descriptor::join_path;
-use crate::duration::{duration_nanos, parse_go_duration, parse_rfc3339, timestamp_nanos};
+use crate::duration::{duration_nanos, timestamp_nanos};
 use crate::engine::Engine;
 use crate::gen::schemapb::schema::field::r#ref::Target;
 use crate::gen::schemapb::schema::field::{
@@ -18,9 +18,9 @@ use crate::gen::schemapb::{ErrorCode, Schema, ValidationError, ValidationResult,
 use crate::messages::{render_message, template};
 use crate::render::{display_string, native_equals};
 use crate::value::{
-    as_double, as_int, as_uint, bytes_v, canonical_value, double_v, duration_v, from_native,
-    int64_v, list_v, null_v, str_v, timestamp_v, to_native, uint64_v, Native, NativeStruct,
-    SchemaField,
+    as_double, as_duration_native, as_int, as_timestamp_native, as_uint, bytes_v, canonical_value,
+    double_v, duration_v, from_native, int64_v, list_v, null_v, str_v, timestamp_v, to_native,
+    uint64_v, Native, NativeStruct, SchemaField,
 };
 
 /// Validates form values against the compiled schema (values resolve in
@@ -935,14 +935,6 @@ fn check_choice(
     )]
 }
 
-fn as_duration_native(val: &Native) -> Option<pbjson_types::Duration> {
-    match val {
-        Native::Duration(d) => Some(*d),
-        Native::Str(s) => parse_go_duration(s),
-        _ => None,
-    }
-}
-
 fn check_duration(path: &str, val: &Native, k: &DurationKind) -> Vec<ValidationError> {
     let Some(d) = as_duration_native(val) else {
         return vec![type_err(path, "duration", val)];
@@ -979,14 +971,6 @@ fn check_duration(path: &str, val: &Native, k: &DurationKind) -> Vec<ValidationE
         }
     }
     out
-}
-
-fn as_timestamp_native(val: &Native) -> Option<pbjson_types::Timestamp> {
-    match val {
-        Native::Timestamp(t) => Some(*t),
-        Native::Str(s) => parse_rfc3339(s),
-        _ => None,
-    }
 }
 
 fn check_timestamp(path: &str, val: &Native, k: &TimestampKind) -> Vec<ValidationError> {

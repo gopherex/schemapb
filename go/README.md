@@ -225,11 +225,13 @@ defaults, inherited coercion, normalization and computed fields apply inside
 the referenced schema. Bake preserves declared wire kinds throughout nested
 refs, including when re-baking a snapshot.
 
-Resolve and `StructValue.ToGo()` use native Go values: durations are
-`time.Duration` and timestamps are `time.Time`. Bake stores typed protobuf
-values. An application exposing a plain JSON map should format durations at
-its DTO boundary; `encoding/json` encodes a native `time.Duration` as a
-number of nanoseconds.
+The native Go types for duration and timestamp are `time.Duration` and
+`time.Time`. Validation accepts duration strings in `time.ParseDuration`
+syntax and RFC3339 timestamps. Bake seals those strings as typed protobuf
+values even without `Coerce`; this does not change what Resolve writes back.
+`StructValue.ToGo()` decodes the typed values to native Go types. Format
+durations at the DTO boundary when exposing a plain JSON map:
+`encoding/json` encodes a native `time.Duration` as nanoseconds.
 
 ## Typed proto messages
 
