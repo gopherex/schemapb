@@ -17,6 +17,7 @@
 use std::collections::BTreeMap;
 
 use crate::duration::{parse_go_duration, parse_rfc3339};
+use crate::field_mask::masked_fields;
 use crate::gen::schemapb::{schema, value::Kind, ListValue, Schema, StructValue, Value};
 
 pub(crate) fn as_duration_native(val: &Native) -> Option<pbjson_types::Duration> {
@@ -427,8 +428,9 @@ fn canonical_struct_with_defs(
     active: Option<&dyn Fn(&SchemaField) -> bool>,
 ) -> Result<Value, CanonicalError> {
     let mut fields = std::collections::HashMap::with_capacity(m.len());
+    let (projected, _) = masked_fields(&s.fields, m, "", defs);
     for (key, el) in m {
-        let fld = s.fields.iter().find(|f| &f.name == key);
+        let fld = projected.iter().find(|f| &f.name == key);
         let v = match fld {
             Some(f) => canonical_resolved(f, el, defs, active)?,
             None => from_native(el),

@@ -109,7 +109,7 @@ export function checkDescriptor(s: Schema): ValidationError[] {
 const fieldNameRe = /^[A-Za-z_][A-Za-z0-9_]*$/;
 
 function checkFields(fields: Schema_Field[], prefix: string): ValidationError[] {
-  const errs: ValidationError[] = [];
+  const errs = checkMaskLinks(fields, prefix);
   const seen = new Set<string>();
   for (const f of fields) {
     if ((f.kind.case === "object" || f.kind.case === "ref") && f.kind.value.default !== undefined) {
@@ -260,4 +260,36 @@ function checkRefTargets(
     }
   }
   return errs;
+}
+
+function mutatesMask(field: Schema_Field): boolean {
+  return !!field.when || !!field.normalize || field.kind.case === "computed" || field.immutable;
+}
+
+function checkMaskLinks(fields: Schema_Field[], prefix: string): ValidationError[] {
+  const errors: ValidationError[] = [];
+  const targets = new Set<string>();
+  for (const mask of fields) {
+    if (mask.maskOf === undefined) continue;
+    const path = joinPath(prefix, mask.name);
+    const target = fields.find((field) => field.name === mask.maskOf);
+    const items = mask.kind.case === "list" ? mask.kind.value.items : [];
+    const item = items[0];
+    if (
+      items.length !== 1 ||
+      !item ||
+      item.kind.case !== "string" ||
+      mutatesMask(mask) ||
+      mutatesMask(item)
+    ) {
+      errors.push(schemaErr(path, "mask_of requires a stable list of strings"));
+    } else if (target?.kind.case !== "object" && target?.kind.case !== "ref") {
+      errors.push(schemaErr(path, "mask_of must name a sibling object"));
+    } else if (targets.has(mask.maskOf)) {
+      errors.push(schemaErr(path, "only one mask may name a target"));
+    } else {
+      targets.add(mask.maskOf);
+    }
+  }
+  return errors;
 }

@@ -25,6 +25,7 @@ fixtures, and TypeScript, Python and Rust must reproduce them exactly
 | `nested-ref-cases.json` | Shared typed inputs, complete validation results and canonical baked values for nested refs. Pins defaults before rules, inherited coercion, normalization, nested computed fields, wire kinds and repeated baking. |
 | `recursive-resolve.json` | Shared per-case schemas, typed inputs, full results, structured paths, operation reports and baked values for recursive collection resolve, object defaults, null/absence, inactive data, computed dependencies, and canonical time strings without coercion. |
 | `annotations.json` | Opaque typed field metadata through JSON/binary round trips, Bake and Masked, including nested fields, collection items, Ref definitions and OneOf variants. |
+| `field-mask.json` | Partial resource validation: dotted paths and quoted map keys, terminal repeated fields, wildcard, missing and invalid selections, skipped unselected rules and defaults, required leaves, optional clears. |
 | `masked.json` | Baked snapshots and their masked display values: nested secrets, collections, Ref/OneOf, inactive/null values, exact public wire kinds and incomplete-schema fallback. |
 | `object-default-errors.json` | Nonempty Object/Ref defaults that every port must reject during schema compilation. |
 

@@ -20,6 +20,23 @@ Cross-implementation agreement is pinned by a conformance suite
 reference and writes the goldens; every other implementation must reproduce
 them byte-for-byte. See [docs/CONFORMANCE.md](docs/CONFORMANCE.md).
 
+## Partial updates
+
+A schema field declared as a list of strings can set `mask_of` to a sibling
+object name. The list must be non-empty. Use protobuf field names and dotted
+paths, with backticks around non-identifier map keys (escape a backtick or
+backslash with a backslash). Repeated fields can only end a path. A single
+`*` checks the whole resource; do not combine it with other paths. The
+runtime bounds each path to 100 segments.
+
+The selected subtrees undergo ordinary validation and resolution. Partial
+ancestors have no defaults, normalization, immutable checks or rules; the
+resource still has its presence and type checked. An absent optional selected
+leaf stays absent (clear), while a missing required selected leaf is invalid.
+Other request fields are validated normally and CEL still sees the whole request as
+`root`. Invalid masks report `ERROR_CODE_INVALID_FIELD_MASK` at the mask
+field. The validator does not merge the resource with stored data.
+
 ## Feature highlights
 
 - **Typed `Value` container** — a oneof per kind (int32/64, uint32/64,

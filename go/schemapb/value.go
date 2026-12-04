@@ -572,16 +572,9 @@ func canonicalStruct(
 ) (*Value, error) {
 	fields := make(map[string]*Value, len(m))
 
+	projected, _ := maskedFields(s.GetFields(), m, path, defs)
 	for key, el := range m {
-		var fld *Schema_Field
-
-		for _, f := range s.GetFields() {
-			if f.GetName() == key {
-				fld = f
-
-				break
-			}
-		}
+		fld := findField(projected, key)
 
 		var v *Value
 

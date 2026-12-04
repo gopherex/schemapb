@@ -75,8 +75,9 @@ func (e *Engine) bakeDetailed(values map[string]any, report *ResolveReport) (*Ba
 func (e *Engine) canonicalStruct(values map[string]any) (*StructValue, error) {
 	fields := make(map[string]*Value, len(values))
 
+	projected, _ := maskedFields(e.sch().GetFields(), values, "", e.sch().GetDefs())
 	for name, val := range values {
-		f := findField(e.sch().GetFields(), name)
+		f := findField(projected, name)
 
 		var v *Value
 

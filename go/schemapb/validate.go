@@ -132,6 +132,7 @@ func mask(errs []*ValidationError, secret bool) []*ValidationError {
 func (e *Engine) checkImmutable(
 	fields []*Schema_Field, scope map[string]any, prefix string, root map[string]any, res *ValidationResult,
 ) {
+	fields, _ = maskedFields(fields, scope, prefix, e.sch().GetDefs())
 	for _, f := range fields {
 		if value, present := scope[f.GetName()]; present {
 			e.checkImmutableValue(f, value, joinPath(prefix, f.GetName()), root, res)
@@ -205,7 +206,7 @@ func (e *Engine) checkImmutableMap(
 //
 //nolint:cyclop // one linear scope validation pass
 func (e *Engine) validateFields(schema *Schema, scope, root map[string]any, prefix string, res *ValidationResult) {
-	fields := schema.GetFields()
+	fields, _ := maskedFields(schema.GetFields(), scope, prefix, e.sch().GetDefs())
 
 	// `when` gating: an inactive field is skipped entirely — its value key is
 	// ignored, not counted, and not validated. Evaluation errors were already

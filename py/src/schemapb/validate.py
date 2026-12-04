@@ -7,7 +7,6 @@ from __future__ import annotations
 import datetime as dt
 import json
 import math
-import re
 from typing import TYPE_CHECKING
 
 from schemapb._gen.schemapb import (
@@ -37,10 +36,10 @@ from schemapb.compute import (
     is_tuple,
     list_item_def,
     object_schema,
-    ref_def_key,
     resolve,
 )
 from schemapb.descriptor import join_path
+from schemapb.field_mask import map_key_kind, masked_fields, read_map_key, ref_def_key
 from schemapb.messages import MESSAGE_TEMPLATES, render_message
 from schemapb.path import path_segments
 from schemapb.render import display_string, native_equals
@@ -138,6 +137,7 @@ def _check_immutable(
     root: NativeStruct,
     errs: list[ValidationError],
 ) -> None:
+    fields, _ = masked_fields(fields, scope, prefix, e.schema.defs)
     for f in fields:
         if f.name in scope:
             _check_immutable_value(e, f, scope[f.name], join_path(prefix, f.name), root, errs)
@@ -201,9 +201,10 @@ def _validate_fields(
     prefix: str,
     errs: list[ValidationError],
 ) -> None:
+    fields, _ = masked_fields(schema.fields, scope, prefix, e.schema.defs)
     inactive: set[str] = set()
     declared: set[str] = set()
-    for f in schema.fields:
+    for f in fields:
         declared.add(f.name)
         if (f.when or "") != "" and not field_is_active(e, f, root, f.name, None):
             inactive.add(f.name)
@@ -243,7 +244,7 @@ def _validate_fields(
             ),
         )
 
-    for f in schema.fields:
+    for f in fields:
         if f.name in inactive:
             continue
         _validate_one(
@@ -834,10 +835,10 @@ def _check_map_key(
     """Reads key as key_field's kind, checks constraints and rules; marks
     every error as a key error."""
     sub: list[ValidationError] = []
-    ok, native = _read_map_key(key_field, key)
+    ok, native = read_map_key(key_field, key)
     if not ok:
         sub.append(
-            _verr(path, ErrorCode.TYPE_MISMATCH, "", str_v(_map_key_kind(key_field)), str_v(key))
+            _verr(path, ErrorCode.TYPE_MISMATCH, "", str_v(map_key_kind(key_field)), str_v(key))
         )
     else:
         sub.extend(_check_kind(e, key_field, native, path, root))
@@ -878,47 +879,6 @@ def _check_map_value(
     for r in vs.rules:
         _eval_rule(e, r, vpath, val, root, None, sub)
     return sub
-
-
-_MAX_INT_KEY_LEN = 21
-
-_KEY_INT_RANGES = {
-    "int32": (-(1 << 31), (1 << 31) - 1),
-    "int64": (-(1 << 63), (1 << 63) - 1),
-    "uint32": (0, (1 << 32) - 1),
-    "uint64": (0, (1 << 64) - 1),
-}
-
-
-def _read_map_key(key_field: SchemaField, key: str) -> tuple[bool, Native]:
-    """Reads a wire key as key_field's kind (see Map.key_field)."""
-    if key_field.string is not None or key_field.choice is not None:
-        return True, key
-    if key_field.bool is not None:
-        if key in ("true", "false"):
-            return True, key == "true"
-        return False, None
-    kind = _map_key_kind(key_field)
-    bounds = _KEY_INT_RANGES.get(kind)
-    if bounds is None:
-        return False, None
-    # A 64-bit integer has at most 20 digits plus a sign: longer keys never
-    # fit, and int() on thousands of digits raises (CPython's digit limit).
-    if (
-        len(key) > _MAX_INT_KEY_LEN
-        or not re.fullmatch(r"[+-]?[0-9]+", key)
-        or (kind.startswith("uint") and key.startswith("-"))
-    ):
-        return False, None
-    n = int(key)
-    return (bounds[0] <= n <= bounds[1]), n
-
-
-def _map_key_kind(key_field: SchemaField) -> str:
-    for kind in ("int32", "int64", "uint32", "uint64", "bool"):
-        if getattr(key_field, kind) is not None:
-            return kind
-    return "string"
 
 
 def _check_one_of(

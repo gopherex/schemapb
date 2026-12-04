@@ -149,6 +149,7 @@ impl serde::Serialize for ErrorCode {
             Self::DiscriminatorMissing => "ERROR_CODE_DISCRIMINATOR_MISSING",
             Self::UnknownVariant => "ERROR_CODE_UNKNOWN_VARIANT",
             Self::UnknownRef => "ERROR_CODE_UNKNOWN_REF",
+            Self::InvalidFieldMask => "ERROR_CODE_INVALID_FIELD_MASK",
             Self::RuleViolated => "ERROR_CODE_RULE_VIOLATED",
             Self::ExprError => "ERROR_CODE_EXPR_ERROR",
             Self::InvalidSchema => "ERROR_CODE_INVALID_SCHEMA",
@@ -198,6 +199,7 @@ impl<'de> serde::Deserialize<'de> for ErrorCode {
             "ERROR_CODE_DISCRIMINATOR_MISSING",
             "ERROR_CODE_UNKNOWN_VARIANT",
             "ERROR_CODE_UNKNOWN_REF",
+            "ERROR_CODE_INVALID_FIELD_MASK",
             "ERROR_CODE_RULE_VIOLATED",
             "ERROR_CODE_EXPR_ERROR",
             "ERROR_CODE_INVALID_SCHEMA",
@@ -276,6 +278,7 @@ impl<'de> serde::Deserialize<'de> for ErrorCode {
                     "ERROR_CODE_DISCRIMINATOR_MISSING" => Ok(ErrorCode::DiscriminatorMissing),
                     "ERROR_CODE_UNKNOWN_VARIANT" => Ok(ErrorCode::UnknownVariant),
                     "ERROR_CODE_UNKNOWN_REF" => Ok(ErrorCode::UnknownRef),
+                    "ERROR_CODE_INVALID_FIELD_MASK" => Ok(ErrorCode::InvalidFieldMask),
                     "ERROR_CODE_RULE_VIOLATED" => Ok(ErrorCode::RuleViolated),
                     "ERROR_CODE_EXPR_ERROR" => Ok(ErrorCode::ExprError),
                     "ERROR_CODE_INVALID_SCHEMA" => Ok(ErrorCode::InvalidSchema),
@@ -1553,6 +1556,9 @@ impl serde::Serialize for schema::Field {
         if !self.annotations.is_empty() {
             len += 1;
         }
+        if self.mask_of.is_some() {
+            len += 1;
+        }
         if self.kind.is_some() {
             len += 1;
         }
@@ -1601,6 +1607,9 @@ impl serde::Serialize for schema::Field {
         }
         if !self.annotations.is_empty() {
             struct_ser.serialize_field("annotations", &self.annotations)?;
+        }
+        if let Some(v) = self.mask_of.as_ref() {
+            struct_ser.serialize_field("maskOf", v)?;
         }
         if let Some(v) = self.kind.as_ref() {
             match v {
@@ -1688,6 +1697,8 @@ impl<'de> serde::Deserialize<'de> for schema::Field {
             "normalize",
             "when",
             "annotations",
+            "mask_of",
+            "maskOf",
             "float",
             "double",
             "int32",
@@ -1727,6 +1738,7 @@ impl<'de> serde::Deserialize<'de> for schema::Field {
             Normalize,
             When,
             Annotations,
+            MaskOf,
             Float,
             Double,
             Int32,
@@ -1782,6 +1794,7 @@ impl<'de> serde::Deserialize<'de> for schema::Field {
                             "normalize" => Ok(GeneratedField::Normalize),
                             "when" => Ok(GeneratedField::When),
                             "annotations" => Ok(GeneratedField::Annotations),
+                            "maskOf" | "mask_of" => Ok(GeneratedField::MaskOf),
                             "float" => Ok(GeneratedField::Float),
                             "double" => Ok(GeneratedField::Double),
                             "int32" => Ok(GeneratedField::Int32),
@@ -1835,6 +1848,7 @@ impl<'de> serde::Deserialize<'de> for schema::Field {
                 let mut normalize__ = None;
                 let mut when__ = None;
                 let mut annotations__ = None;
+                let mut mask_of__ = None;
                 let mut kind__ = None;
                 while let Some(k) = map_.next_key()? {
                     match k {
@@ -1929,6 +1943,12 @@ impl<'de> serde::Deserialize<'de> for schema::Field {
                             annotations__ = Some(
                                 map_.next_value::<std::collections::HashMap<_, _>>()?
                             );
+                        }
+                        GeneratedField::MaskOf => {
+                            if mask_of__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("maskOf"));
+                            }
+                            mask_of__ = map_.next_value()?;
                         }
                         GeneratedField::Float => {
                             if kind__.is_some() {
@@ -2081,6 +2101,7 @@ impl<'de> serde::Deserialize<'de> for schema::Field {
                     normalize: normalize__,
                     when: when__,
                     annotations: annotations__.unwrap_or_default(),
+                    mask_of: mask_of__,
                     kind: kind__,
                 })
             }

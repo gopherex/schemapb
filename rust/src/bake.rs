@@ -2,6 +2,7 @@
 
 use crate::compute::field_is_active;
 use crate::engine::Engine;
+use crate::field_mask::masked_fields;
 use crate::gen::schemapb::ResolveReport;
 use crate::gen::schemapb::{Baked, Schema, StructValue, ValidationResult, Value};
 use crate::render::{display_string, render_field, RenderContext, RenderField, RenderGroup};
@@ -50,10 +51,11 @@ fn bake_with_report(
 }
 
 fn canonical_engine_struct(e: &Engine, values: &NativeStruct) -> StructValue {
+    let (projected, _) = masked_fields(&e.schema.fields, values, "", &e.schema.defs);
     let fields = values
         .iter()
         .map(|(name, val)| {
-            let f = e.schema.fields.iter().find(|x| &x.name == name);
+            let f = projected.iter().find(|x| &x.name == name);
             (name.clone(), canonical_top(e, f, val, values))
         })
         .collect();

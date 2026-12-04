@@ -16,8 +16,8 @@ import json
 from enum import StrEnum
 from typing import TYPE_CHECKING
 
-from schemapb.compute import ref_def_key
 from schemapb.descriptor import join_path
+from schemapb.field_mask import ref_def_key
 from schemapb.render import kind_name
 
 if TYPE_CHECKING:

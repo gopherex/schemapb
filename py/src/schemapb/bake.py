@@ -19,6 +19,7 @@ from schemapb._gen.schemapb import (
     Value,
 )
 from schemapb.compute import field_is_active
+from schemapb.field_mask import masked_fields
 from schemapb.render import RenderField, display_string, render_field
 from schemapb.validate import result_blocking, validate
 from schemapb.value import (
@@ -54,7 +55,8 @@ def bake(e: Engine, values: NativeStruct, report: ResolveReport | None = None) -
 
 
 def _canonical_engine_struct(e: Engine, values: NativeStruct) -> StructValue:
-    by_name = {f.name: f for f in e.schema.fields}
+    projected, _ = masked_fields(e.schema.fields, values, "", e.schema.defs)
+    by_name = {f.name: f for f in projected}
     fields = {
         name: _canonical_top(e, by_name.get(name), val, values) for name, val in values.items()
     }

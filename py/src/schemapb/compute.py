@@ -18,13 +18,14 @@ from schemapb._gen.schemapb import (
     SchemaField,
     SchemaFieldList,
     SchemaFieldOneOf,
-    SchemaFieldRef,
     SchemaFieldResultType,
     SchemaFieldSeverity,
     ValidationError,
 )
 from schemapb.descriptor import join_path, schema_err
 from schemapb.duration import parse_go_duration, parse_rfc3339
+from schemapb.field_mask import masked_fields, ref_def_key
+from schemapb.messages import render_message
 from schemapb.path import path_segments
 from schemapb.render import native_equals
 from schemapb.value import (
@@ -48,12 +49,6 @@ def expr_err(path: str, expr: str, msg: str) -> ValidationError:
         severity=SchemaFieldSeverity.ERROR,
         message=msg,
     )
-
-
-def ref_def_key(ref: SchemaFieldRef) -> str:
-    if ref.id is not None:
-        return f"{ref.id.namespace}\x00{ref.id.name}\x00{ref.id.version}"
-    return ref.name or ""
 
 
 def is_tuple(l: SchemaFieldList) -> bool:  # noqa: E741
@@ -142,7 +137,12 @@ class _Resolver:
         self, schema: Schema, scope: NativeStruct, path: str, inherited: bool, normalize: bool
     ) -> None:
         coerce = inherited or schema.coerce
-        for f in schema.fields:
+        fields, errors = masked_fields(schema.fields, scope, path, self.engine.schema.defs)
+        if not normalize:
+            for error in errors:
+                error.message = render_message(error.code, None, None)
+            self.errs.extend(errors)
+        for f in fields:
             self.field(
                 f,
                 scope.get(f.name),

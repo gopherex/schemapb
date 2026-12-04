@@ -50,6 +50,7 @@ MESSAGE_TEMPLATES: dict[ErrorCode, str] = {
     ErrorCode.DISCRIMINATOR_MISSING: "discriminator {expected} must be a non-empty string",
     ErrorCode.UNKNOWN_VARIANT: "unknown variant {actual}",
     ErrorCode.UNKNOWN_REF: "unknown $ref {expected}",
+    ErrorCode.INVALID_FIELD_MASK: "invalid field mask",
 }
 
 

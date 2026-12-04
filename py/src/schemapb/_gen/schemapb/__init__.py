@@ -172,6 +172,11 @@ class ErrorCode(betterproto2.Enum):
 
     UNKNOWN_REF = 72
 
+    INVALID_FIELD_MASK = 73
+    """
+    The update mask is absent, empty or contains an invalid path.
+    """
+
     RULE_VIOLATED = 80
     """
     CEL layer. 
@@ -223,6 +228,7 @@ class ErrorCode(betterproto2.Enum):
             70: "ERROR_CODE_DISCRIMINATOR_MISSING",
             71: "ERROR_CODE_UNKNOWN_VARIANT",
             72: "ERROR_CODE_UNKNOWN_REF",
+            73: "ERROR_CODE_INVALID_FIELD_MASK",
             80: "ERROR_CODE_RULE_VIOLATED",
             81: "ERROR_CODE_EXPR_ERROR",
             90: "ERROR_CODE_INVALID_SCHEMA",
@@ -266,6 +272,7 @@ class ErrorCode(betterproto2.Enum):
             "ERROR_CODE_DISCRIMINATOR_MISSING": 70,
             "ERROR_CODE_UNKNOWN_VARIANT": 71,
             "ERROR_CODE_UNKNOWN_REF": 72,
+            "ERROR_CODE_INVALID_FIELD_MASK": 73,
             "ERROR_CODE_RULE_VIOLATED": 80,
             "ERROR_CODE_EXPR_ERROR": 81,
             "ERROR_CODE_INVALID_SCHEMA": 90,
@@ -1103,6 +1110,15 @@ class SchemaField(betterproto2.Message):
     Application-owned metadata. Keys should be namespaced (e.g.
     "backplate.live"). Unknown keys and typed values are preserved;
     the validation, resolution and masking engines do not interpret them.
+    """
+
+    mask_of: "str | None" = betterproto2.field(
+        35, betterproto2.TYPE_STRING, optional=True
+    )
+    """
+    On a string-list field, names the sibling resource object whose
+    validation and resolution are limited to the selected field paths.
+    Empty masks are invalid. A standalone "*" selects the full resource.
     """
 
 

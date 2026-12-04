@@ -82,7 +82,7 @@ _FIELD_NAME_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 
 
 def _check_fields(fields: list[SchemaField], prefix: str) -> list[ValidationError]:
-    errs: list[ValidationError] = []
+    errs = _check_mask_links(fields, prefix)
     seen: set[str] = set()
     for f in fields:
         path = join_path(prefix, f.name)
@@ -236,3 +236,33 @@ def _check_ref_targets(
         for child in nested_schemas(f):
             errs.extend(_check_ref_targets(child.fields, root_defs, path))
     return errs
+
+
+def _mutates_mask(f: SchemaField) -> bool:
+    return bool(f.when or f.normalize or f.computed is not None or f.immutable)
+
+
+def _check_mask_links(fields: list[SchemaField], prefix: str) -> list[ValidationError]:
+    errors: list[ValidationError] = []
+    targets: set[str] = set()
+    for mask in fields:
+        name = mask.mask_of
+        if name is None:
+            continue
+        path = join_path(prefix, mask.name)
+        target = next((f for f in fields if f.name == name), None)
+        items = mask.list.items if mask.list is not None else []
+        if (
+            len(items) != 1
+            or items[0].string is None
+            or _mutates_mask(mask)
+            or _mutates_mask(items[0])
+        ):
+            errors.append(schema_err(path, "mask_of requires a stable list of strings"))
+        elif target is None or (target.object is None and target.ref is None):
+            errors.append(schema_err(path, "mask_of must name a sibling object"))
+        elif name in targets:
+            errors.append(schema_err(path, "only one mask may name a target"))
+        else:
+            targets.add(name)
+    return errors

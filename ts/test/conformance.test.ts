@@ -259,3 +259,27 @@ describe("descriptor parity", () => {
     expect(got).toEqual(want.errors.map((e) => [e.path, e.message]));
   });
 });
+
+const fieldMask = JSON.parse(golden("field-mask.json")) as {
+  schema: JsonValue;
+  cases: { name: string; input: NativeStruct; path?: string; code?: string }[];
+};
+
+describe("partial field masks", () => {
+  for (const c of fieldMask.cases)
+    it(c.name, () => {
+      const e = Engine.compile(fromJson(SchemaSchema, fieldMask.schema));
+      const values = structuredClone(c.input);
+      const out = e.bake(values);
+      if (c.path === undefined) {
+        expect(out.result.errors).toEqual([]);
+        expect(out.baked).toBeDefined();
+        expect(values).toEqual(c.input);
+      } else {
+        expect(out.baked).toBeUndefined();
+        expect(
+          out.result.errors.map((err) => [err.path, `ERROR_CODE_${ErrorCode[err.code]}`]),
+        ).toEqual([[c.path, c.code]]);
+      }
+    });
+});

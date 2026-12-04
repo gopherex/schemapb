@@ -37,7 +37,13 @@ func (e *Engine) resolveDetailed(values map[string]any, report *ResolveReport) (
 
 func (r *resolveState) object(schema *Schema, scope map[string]any, path string, inherited, normalize bool) {
 	coerce := inherited || schema.GetCoerce()
-	for _, f := range schema.GetFields() {
+
+	fields, errors := maskedFields(schema.GetFields(), scope, path, r.engine.sch().GetDefs())
+	if !normalize {
+		r.result.Errors = append(r.result.Errors, errors...)
+	}
+
+	for _, f := range fields {
 		name := f.GetName()
 		cur, present := scope[name]
 		r.field(f, cur, present, func(v any) { scope[name] = v }, joinPath(path, name), coerce, normalize)

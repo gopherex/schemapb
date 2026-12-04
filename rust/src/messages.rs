@@ -47,6 +47,7 @@ pub const fn template(code: ErrorCode) -> Option<&'static str> {
         C::DiscriminatorMissing => Some("discriminator {expected} must be a non-empty string"),
         C::UnknownVariant => Some("unknown variant {actual}"),
         C::UnknownRef => Some("unknown $ref {expected}"),
+        C::InvalidFieldMask => Some("invalid field mask"),
         C::Unspecified | C::RuleViolated | C::ExprError | C::InvalidSchema => None,
     }
 }

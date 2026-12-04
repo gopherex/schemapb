@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import json
+from copy import deepcopy
 from pathlib import Path
+from typing import cast
 
 import pytest
 
@@ -16,6 +18,7 @@ from schemapb._gen.schemapb import (
     ValidationError,
     ValidationResult,
 )
+from schemapb.value import NativeStruct
 
 GOLDEN = Path(__file__).parent.parent.parent / "conformance" / "golden"
 
@@ -203,3 +206,21 @@ def test_invalid_schema_golden() -> None:
     want = ValidationResult().from_json(golden("invalid-schema-errors.json"))
     got = spb.check_descriptor(schema)
     assert [(e.path, e.message) for e in got] == [(e.path, e.message) for e in want.errors]
+
+
+@pytest.mark.parametrize(
+    "case", json.loads(golden("field-mask.json"))["cases"], ids=lambda c: c["name"]
+)
+def test_partial_field_masks(case: dict[str, object]) -> None:
+    schema = Schema().from_json(json.dumps(json.loads(golden("field-mask.json"))["schema"]))
+    values = cast("NativeStruct", deepcopy(case["input"]))
+    outcome = spb.compile_schema(schema).bake(values)
+    if "path" not in case:
+        assert outcome.baked is not None
+        assert not outcome.result.errors
+        assert values == case["input"]
+    else:
+        assert outcome.baked is None
+        assert [(e.path, f"ERROR_CODE_{e.code.name}") for e in outcome.result.errors] == [
+            (case["path"], case["code"])
+        ]

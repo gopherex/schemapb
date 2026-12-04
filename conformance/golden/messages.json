@@ -6,6 +6,7 @@
   "ERROR_CODE_GTE_VIOLATED": "must be \u003e= {expected}",
   "ERROR_CODE_GT_VIOLATED": "must be \u003e {expected}",
   "ERROR_CODE_IMMUTABLE_MODIFIED": "immutable: cannot be changed",
+  "ERROR_CODE_INVALID_FIELD_MASK": "invalid field mask",
   "ERROR_CODE_IN_FORBIDDEN_SET": "must not be one of {expected}",
   "ERROR_CODE_LEN_MISMATCH": "length must be exactly {expected}",
   "ERROR_CODE_LIST_COUNT_MISMATCH": "must have exactly {expected} items",

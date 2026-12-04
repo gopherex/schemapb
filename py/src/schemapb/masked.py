@@ -5,7 +5,8 @@ from copy import deepcopy
 import betterproto2
 
 from schemapb._gen.schemapb import Baked, Schema, SchemaField, StructValue, Value
-from schemapb.compute import list_item_def, ref_def_key
+from schemapb.compute import list_item_def
+from schemapb.field_mask import ref_def_key
 
 
 def masked(baked: Baked) -> StructValue:

@@ -340,6 +340,16 @@ enum ErrorCode {
     actual: PAYLOAD_NONE
   }];
 
+  /* The update mask is absent, empty or contains an invalid path.
+   */
+  ERROR_CODE_INVALID_FIELD_MASK = 73 [(error_spec) = {
+    summary: "The update mask must select existing fields using valid paths."
+    template: "invalid field mask"
+    constraints: "mask_of"
+    expected: PAYLOAD_NONE
+    actual: PAYLOAD_NONE
+  }];
+
   /* CEL layer. */
   ERROR_CODE_RULE_VIOLATED = 80 [(error_spec) = {
     summary: "A CEL rule evaluated to false. expr and rule_id identify the rule; message is the rule author's text."

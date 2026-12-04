@@ -81,7 +81,7 @@ func (s *Schema) CheckDescriptor() error {
 //
 //nolint:gocognit,cyclop,gocyclo,funlen // flat exhaustive descriptor checks per kind
 func checkFields(fields []*Schema_Field, prefix string) []*ValidationError {
-	var errs []*ValidationError
+	errs := checkMaskLinks(fields, prefix)
 
 	seen := map[string]bool{}
 

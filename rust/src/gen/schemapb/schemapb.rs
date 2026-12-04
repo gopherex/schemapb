@@ -292,6 +292,11 @@ pub mod schema {
         /// the validation, resolution and masking engines do not interpret them.
         #[prost(map="string, message", tag="34")]
         pub annotations: ::std::collections::HashMap<::prost::alloc::string::String, super::Value>,
+        /// On a string-list field, names the sibling resource object whose
+        /// validation and resolution are limited to the selected field paths.
+        /// Empty masks are invalid. A standalone "*" selects the full resource.
+        #[prost(string, optional, tag="35")]
+        pub mask_of: ::core::option::Option<::prost::alloc::string::String>,
         /// The field kind; exactly one must be set. 
         #[prost(oneof="field::Kind", tags="6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 28, 29, 31, 32, 33")]
         pub kind: ::core::option::Option<field::Kind>,
@@ -1229,6 +1234,8 @@ pub enum ErrorCode {
     DiscriminatorMissing = 70,
     UnknownVariant = 71,
     UnknownRef = 72,
+    /// The update mask is absent, empty or contains an invalid path.
+    InvalidFieldMask = 73,
     /// CEL layer. 
     RuleViolated = 80,
     ExprError = 81,
@@ -1278,6 +1285,7 @@ impl ErrorCode {
             Self::DiscriminatorMissing => "ERROR_CODE_DISCRIMINATOR_MISSING",
             Self::UnknownVariant => "ERROR_CODE_UNKNOWN_VARIANT",
             Self::UnknownRef => "ERROR_CODE_UNKNOWN_REF",
+            Self::InvalidFieldMask => "ERROR_CODE_INVALID_FIELD_MASK",
             Self::RuleViolated => "ERROR_CODE_RULE_VIOLATED",
             Self::ExprError => "ERROR_CODE_EXPR_ERROR",
             Self::InvalidSchema => "ERROR_CODE_INVALID_SCHEMA",
@@ -1321,6 +1329,7 @@ impl ErrorCode {
             "ERROR_CODE_DISCRIMINATOR_MISSING" => Some(Self::DiscriminatorMissing),
             "ERROR_CODE_UNKNOWN_VARIANT" => Some(Self::UnknownVariant),
             "ERROR_CODE_UNKNOWN_REF" => Some(Self::UnknownRef),
+            "ERROR_CODE_INVALID_FIELD_MASK" => Some(Self::InvalidFieldMask),
             "ERROR_CODE_RULE_VIOLATED" => Some(Self::RuleViolated),
             "ERROR_CODE_EXPR_ERROR" => Some(Self::ExprError),
             "ERROR_CODE_INVALID_SCHEMA" => Some(Self::InvalidSchema),

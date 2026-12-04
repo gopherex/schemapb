@@ -9,6 +9,7 @@ use crate::compute::{
 use crate::descriptor::join_path;
 use crate::duration::{duration_nanos, timestamp_nanos};
 use crate::engine::Engine;
+use crate::field_mask::masked_fields;
 use crate::gen::schemapb::schema::field::r#ref::Target;
 use crate::gen::schemapb::schema::field::{
     Bytes as BytesKind, Choice, Duration as DurationKind, Kind as K, List as ListKind,
@@ -133,7 +134,8 @@ fn check_immutable(
     root: &NativeStruct,
     errs: &mut Vec<ValidationError>,
 ) {
-    for f in fields {
+    let (fields, _) = masked_fields(fields, scope, prefix, &e.schema.defs);
+    for f in fields.iter() {
         if let Some(value) = scope.get(&f.name) {
             check_immutable_value(e, f, value, &join_path(prefix, &f.name), root, errs);
         }
@@ -204,9 +206,10 @@ fn validate_fields(
     prefix: &str,
     errs: &mut Vec<ValidationError>,
 ) {
+    let (fields, _) = masked_fields(&schema.fields, scope, prefix, &e.schema.defs);
     let mut inactive = std::collections::HashSet::new();
     let mut declared = std::collections::HashSet::new();
-    for f in &schema.fields {
+    for f in fields.iter() {
         declared.insert(f.name.as_str());
         if !f.when.as_deref().unwrap_or("").is_empty()
             && !field_is_active(e, f, root, &f.name, None)
@@ -256,7 +259,7 @@ fn validate_fields(
         }
     }
 
-    for f in &schema.fields {
+    for f in fields.iter() {
         if inactive.contains(f.name.as_str()) {
             continue;
         }
@@ -1258,7 +1261,7 @@ fn check_map_value(
 }
 
 /// Reads a wire key as the `key_field` kind (see `Map.key_field`).
-fn read_map_key(key_field: &SchemaField, key: &str) -> Option<Native> {
+pub(crate) fn read_map_key(key_field: &SchemaField, key: &str) -> Option<Native> {
     let digits = |s: &str| {
         let body = s.strip_prefix(['+', '-']).unwrap_or(s);
         !body.is_empty() && body.bytes().all(|b| b.is_ascii_digit())

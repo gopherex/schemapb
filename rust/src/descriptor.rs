@@ -128,7 +128,7 @@ pub fn check_descriptor(s: &Schema) -> Vec<ValidationError> {
 
 #[allow(clippy::too_many_lines)] // flat exhaustive descriptor checks per kind
 fn check_fields(fields: &[SchemaField], prefix: &str) -> Vec<ValidationError> {
-    let mut errs = Vec::new();
+    let mut errs = check_mask_links(fields, prefix);
     let mut seen = std::collections::HashSet::new();
     for f in fields {
         let path = join_path(prefix, &f.name);
@@ -293,4 +293,38 @@ fn check_ref_targets(fields: &[SchemaField], root: &Schema, prefix: &str) -> Vec
         }
     }
     errs
+}
+
+fn mutates_mask(f: &SchemaField) -> bool {
+    f.when.as_ref().is_some_and(|s| !s.is_empty())
+        || f.normalize.as_ref().is_some_and(|s| !s.is_empty())
+        || matches!(f.kind, Some(K::Computed(_)))
+        || f.immutable
+}
+
+fn check_mask_links(fields: &[SchemaField], prefix: &str) -> Vec<ValidationError> {
+    let mut errors = Vec::new();
+    let mut targets = std::collections::HashSet::new();
+    for mask in fields {
+        let Some(name) = &mask.mask_of else { continue };
+        let path = join_path(prefix, &mask.name);
+        let target = fields.iter().find(|other| other.name == *name);
+        let items = match &mask.kind {
+            Some(K::List(list)) => list.items.as_slice(),
+            _ => &[],
+        };
+        if !matches!(items, [item] if matches!(item.kind, Some(K::String(_))) && !mutates_mask(item))
+            || mutates_mask(mask)
+        {
+            errors.push(schema_err(
+                &path,
+                "mask_of requires a stable list of strings",
+            ));
+        } else if !target.is_some_and(|f| matches!(f.kind, Some(K::Object(_) | K::Ref(_)))) {
+            errors.push(schema_err(&path, "mask_of must name a sibling object"));
+        } else if !targets.insert(name) {
+            errors.push(schema_err(&path, "only one mask may name a target"));
+        }
+    }
+    errors
 }

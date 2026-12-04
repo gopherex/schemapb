@@ -7,6 +7,7 @@ import { create, equals } from "@bufbuild/protobuf";
 import Mustache from "mustache";
 import { fieldIsActive } from "./compute.js";
 import type { Engine } from "./engine.js";
+import { maskedFields } from "./field_mask.js";
 import type { ValidationResult } from "./gen/schemapb/errors_pb.js";
 import type { Baked, Filled } from "./gen/schemapb/runtime_pb.js";
 import { BakedSchema, type ResolveReport, ResolveReportSchema } from "./gen/schemapb/runtime_pb.js";
@@ -52,8 +53,9 @@ export function bake(e: Engine, values: NativeStruct, report?: ResolveReport): B
 /** Projects a resolved native form into canonical wire variants. */
 function canonicalEngineStruct(e: Engine, values: NativeStruct): StructValue {
   const fields: Record<string, Value> = {};
+  const projected = maskedFields(e.schema.fields, values, "", e.schema.defs).fields;
   for (const [name, val] of Object.entries(values)) {
-    const f = e.schema.fields.find((x) => x.name === name);
+    const f = projected.find((x) => x.name === name);
     setOwn(fields, name, canonicalTop(e, f, val, values));
   }
   return structValueOf(fields);

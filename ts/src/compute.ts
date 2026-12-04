@@ -10,6 +10,7 @@ import { localBytes } from "./bytes.js";
 import { joinPath } from "./descriptor.js";
 import { parseGoDuration, parseRfc3339 } from "./duration.js";
 import type { Engine } from "./engine.js";
+import { maskedFields } from "./field_mask.js";
 import type { ValidationError } from "./gen/schemapb/errors_pb.js";
 import { ErrorCode, ValidationErrorSchema } from "./gen/schemapb/errors_pb.js";
 import {
@@ -166,7 +167,9 @@ class Resolver {
     normalize: boolean,
   ): void {
     const coerce = inherited || schema.coerce;
-    for (const f of schema.fields)
+    const projected = maskedFields(schema.fields, scope, path, this.engine.schema.defs);
+    if (!normalize) this.errs.push(...projected.errors);
+    for (const f of projected.fields)
       this.field(
         f,
         scope[f.name] ?? null,

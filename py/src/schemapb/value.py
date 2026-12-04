@@ -31,6 +31,7 @@ from schemapb._gen.schemapb import (
     Value,
 )
 from schemapb.duration import parse_go_duration, parse_rfc3339
+from schemapb.field_mask import masked_fields
 
 # Recursive alias: the container members stay as forward references (they
 # must — the alias refers to itself), hence the quoted members.
@@ -358,7 +359,8 @@ def canonical_struct(
     if defs is None:
         defs = s.defs
     fields: dict[str, Value] = {}
-    by_name = {f.name: f for f in s.fields}
+    projected, _ = masked_fields(s.fields, m, "", defs)
+    by_name = {f.name: f for f in projected}
     for key, el in m.items():
         fld = by_name.get(key)
         fields[key] = from_native(el) if fld is None else canonical_value(fld, el, defs, active)

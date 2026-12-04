@@ -538,3 +538,44 @@ fn invalid_schema_golden() {
     };
     assert_eq!(pairs(&got), pairs(&want.errors));
 }
+
+#[test]
+fn partial_field_masks() {
+    let fixture: serde_json::Value = serde_json::from_str(&golden("field-mask.json")).unwrap();
+    let schema: Schema = serde_json::from_value(fixture["schema"].clone()).unwrap();
+    let engine = Engine::compile(schema, schemapb::formats::FormatRegistry::new()).unwrap();
+    for case in fixture["cases"].as_array().unwrap() {
+        let decoded: schemapb::Values = serde_json::from_value(case["input"].clone()).unwrap();
+        let mut values = decoded.into_native();
+        let before = values.clone();
+        let out = engine.bake(&mut values);
+        if let Some(path) = case["path"].as_str() {
+            assert!(out.baked.is_none(), "{}", case["name"]);
+            assert_eq!(
+                out.result.errors.len(),
+                1,
+                "{}: {:?}",
+                case["name"],
+                out.result.errors
+            );
+            let error = &out.result.errors[0];
+            assert_eq!(error.path, path, "{}", case["name"]);
+            assert_eq!(
+                ErrorCode::try_from(error.code).unwrap().as_str_name(),
+                case["code"].as_str().unwrap()
+            );
+        } else {
+            assert!(
+                out.baked.is_some(),
+                "{}: {:?}",
+                case["name"],
+                out.result.errors
+            );
+            assert_eq!(
+                out.result.errors,
+                Vec::<schemapb::gen::schemapb::ValidationError>::new()
+            );
+            assert_eq!(values, before);
+        }
+    }
+}

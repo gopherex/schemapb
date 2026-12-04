@@ -22,6 +22,7 @@ import {
 import { joinPath } from "./descriptor.js";
 import { asDurationNative, asTimestampNative, durationNanos, timestampNanos } from "./duration.js";
 import type { Engine } from "./engine.js";
+import { maskedFields } from "./field_mask.js";
 import type { ValidationError, ValidationResult } from "./gen/schemapb/errors_pb.js";
 import {
   ErrorCode,
@@ -164,7 +165,7 @@ function checkImmutable(
   root: NativeStruct,
   errs: ValidationError[],
 ): void {
-  for (const f of fields)
+  for (const f of maskedFields(fields, scope, prefix, e.schema.defs).fields)
     if (Object.hasOwn(scope, f.name))
       checkImmutableValue(e, f, scope[f.name] ?? null, joinPath(prefix, f.name), root, errs);
 }
@@ -237,9 +238,10 @@ function validateFields(
   prefix: string,
   errs: ValidationError[],
 ): void {
+  const { fields } = maskedFields(schema.fields, scope, prefix, e.schema.defs);
   const inactive = new Set<string>();
   const declared = new Set<string>();
-  for (const f of schema.fields) {
+  for (const f of fields) {
     declared.add(f.name);
     if ((f.when ?? "") !== "" && !fieldIsActive(e, f, root, f.name, undefined)) {
       inactive.add(f.name);
@@ -293,7 +295,7 @@ function validateFields(
     );
   }
 
-  for (const f of schema.fields) {
+  for (const f of fields) {
     if (inactive.has(f.name)) {
       continue;
     }
@@ -1080,7 +1082,7 @@ function checkMapValue(
 }
 
 /** Reads a wire key as key_field's kind (see Map.key_field); undefined when it does not read. */
-function readMapKey(keyField: Schema_Field, key: string): Native | undefined {
+export function readMapKey(keyField: Schema_Field, key: string): Native | undefined {
   const kind = keyField.kind.case;
   switch (kind) {
     case "string":

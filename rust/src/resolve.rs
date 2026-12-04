@@ -5,6 +5,7 @@ use crate::compute::{
 };
 use crate::descriptor::join_path;
 use crate::engine::Engine;
+use crate::field_mask::masked_fields;
 use crate::gen::schemapb::schema::field::Kind as K;
 use crate::gen::schemapb::{
     ResolveEvent, ResolveOperation, ResolveReport, Schema, ValidationError,
@@ -115,7 +116,19 @@ impl Resolver<'_> {
         normalize: bool,
     ) {
         let coerce = inherited || schema.coerce;
-        for f in &schema.fields {
+        let empty = NativeStruct::new();
+        let scope = if keys.is_empty() {
+            &*self.root
+        } else {
+            value_at(self.root, keys)
+                .and_then(Native::as_struct)
+                .unwrap_or(&empty)
+        };
+        let (fields, errors) = masked_fields(&schema.fields, scope, path, &self.engine.schema.defs);
+        if !normalize {
+            self.errs.extend(errors);
+        }
+        for f in fields.iter() {
             let mut child = keys.to_vec();
             child.push(Step::Key(f.name.clone()));
             self.field(f, &child, &join_path(path, &f.name), coerce, normalize);

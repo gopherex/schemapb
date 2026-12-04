@@ -1,0 +1,365 @@
+{
+  "schema": {
+    "id": {
+      "name": "Update"
+    },
+    "fields": [
+      {
+        "name": "update_mask",
+        "maskOf": "settings",
+        "list": {
+          "items": [
+            {
+              "name": "item",
+              "string": {}
+            }
+          ]
+        }
+      },
+      {
+        "name": "settings",
+        "required": true,
+        "object": {
+          "schema": {
+            "id": {
+              "name": "Settings"
+            },
+            "fields": [
+              {
+                "name": "language",
+                "string": {
+                  "minLen": "2",
+                  "default": "en"
+                }
+              },
+              {
+                "name": "privacy",
+                "required": true,
+                "object": {
+                  "schema": {
+                    "id": {
+                      "name": "Privacy"
+                    },
+                    "rules": [
+                      {
+                        "expr": "this.calls != 'blocked'",
+                        "id": "calls"
+                      }
+                    ],
+                    "fields": [
+                      {
+                        "name": "calls",
+                        "required": true,
+                        "string": {
+                          "minLen": "2"
+                        }
+                      },
+                      {
+                        "name": "outside",
+                        "string": {
+                          "default": "unchanged"
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              {
+                "name": "theme",
+                "string": {
+                  "minLen": "2",
+                  "default": "system"
+                }
+              },
+              {
+                "name": "tags",
+                "list": {
+                  "items": [
+                    {
+                      "name": "item",
+                      "string": {
+                        "minLen": "1"
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "sound",
+                "map": {
+                  "valueField": {
+                    "name": "value",
+                    "string": {
+                      "minLen": "2"
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        }
+      },
+      {
+        "name": "meta",
+        "string": {
+          "minLen": "1"
+        }
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "only leaf",
+      "input": {
+        "update_mask": [
+          "language"
+        ],
+        "settings": {
+          "language": "ru",
+          "theme": ""
+        }
+      }
+    },
+    {
+      "name": "deep leaf",
+      "input": {
+        "update_mask": [
+          "privacy.calls"
+        ],
+        "settings": {
+          "privacy": {
+            "calls": "blocked"
+          }
+        }
+      }
+    },
+    {
+      "name": "subtree rule",
+      "input": {
+        "update_mask": [
+          "privacy"
+        ],
+        "settings": {
+          "privacy": {
+            "calls": "blocked"
+          }
+        }
+      },
+      "path": "settings.privacy",
+      "code": "ERROR_CODE_RULE_VIOLATED"
+    },
+    {
+      "name": "required leaf missing",
+      "input": {
+        "update_mask": [
+          "privacy.calls"
+        ],
+        "settings": {}
+      },
+      "path": "settings.privacy.calls",
+      "code": "ERROR_CODE_REQUIRED_MISSING"
+    },
+    {
+      "name": "optional clear",
+      "input": {
+        "update_mask": [
+          "language"
+        ],
+        "settings": {}
+      }
+    },
+    {
+      "name": "map key",
+      "input": {
+        "update_mask": [
+          "sound.`a.b`"
+        ],
+        "settings": {
+          "sound": {
+            "a.b": "ok",
+            "other": ""
+          }
+        }
+      }
+    },
+    {
+      "name": "invalid map value",
+      "input": {
+        "update_mask": [
+          "sound.`a.b`"
+        ],
+        "settings": {
+          "sound": {
+            "a.b": ""
+          }
+        }
+      },
+      "path": "settings.sound[\"a.b\"]",
+      "code": "ERROR_CODE_MIN_LEN_VIOLATED"
+    },
+    {
+      "name": "repeated leaf",
+      "input": {
+        "update_mask": [
+          "tags"
+        ],
+        "settings": {
+          "tags": [
+            "ok"
+          ]
+        }
+      }
+    },
+    {
+      "name": "repeated index",
+      "input": {
+        "update_mask": [
+          "tags.0"
+        ],
+        "settings": {}
+      },
+      "path": "update_mask",
+      "code": "ERROR_CODE_INVALID_FIELD_MASK"
+    },
+    {
+      "name": "unknown",
+      "input": {
+        "update_mask": [
+          "missing"
+        ],
+        "settings": {}
+      },
+      "path": "update_mask",
+      "code": "ERROR_CODE_INVALID_FIELD_MASK"
+    },
+    {
+      "name": "empty",
+      "input": {
+        "update_mask": [],
+        "settings": {}
+      },
+      "path": "update_mask",
+      "code": "ERROR_CODE_INVALID_FIELD_MASK"
+    },
+    {
+      "name": "missing",
+      "input": {
+        "settings": {}
+      },
+      "path": "update_mask",
+      "code": "ERROR_CODE_INVALID_FIELD_MASK"
+    },
+    {
+      "name": "wildcard",
+      "input": {
+        "update_mask": [
+          "*"
+        ],
+        "settings": {}
+      },
+      "path": "settings.privacy",
+      "code": "ERROR_CODE_REQUIRED_MISSING"
+    },
+    {
+      "name": "mixed wildcard",
+      "input": {
+        "update_mask": [
+          "*",
+          "language"
+        ],
+        "settings": {}
+      },
+      "path": "update_mask",
+      "code": "ERROR_CODE_INVALID_FIELD_MASK"
+    },
+    {
+      "name": "target missing",
+      "input": {
+        "update_mask": [
+          "language"
+        ]
+      },
+      "path": "settings",
+      "code": "ERROR_CODE_REQUIRED_MISSING"
+    },
+    {
+      "name": "bad target",
+      "input": {
+        "update_mask": [
+          "language"
+        ],
+        "settings": true
+      },
+      "path": "settings",
+      "code": "ERROR_CODE_TYPE_MISMATCH"
+    },
+    {
+      "name": "outside target",
+      "input": {
+        "meta": "",
+        "update_mask": [
+          "language"
+        ],
+        "settings": {
+          "language": "ru"
+        }
+      },
+      "path": "meta",
+      "code": "ERROR_CODE_MIN_LEN_VIOLATED"
+    },
+    {
+      "name": "overlapping invalid child",
+      "input": {
+        "update_mask": [
+          "privacy",
+          "privacy.missing"
+        ],
+        "settings": {
+          "privacy": {
+            "calls": "ok"
+          }
+        }
+      },
+      "path": "update_mask",
+      "code": "ERROR_CODE_INVALID_FIELD_MASK"
+    },
+    {
+      "name": "quoted field",
+      "input": {
+        "update_mask": [
+          "`language`"
+        ],
+        "settings": {}
+      },
+      "path": "update_mask",
+      "code": "ERROR_CODE_INVALID_FIELD_MASK"
+    },
+    {
+      "name": "invalid repeated",
+      "input": {
+        "update_mask": [
+          "tags"
+        ],
+        "settings": {
+          "tags": [
+            ""
+          ]
+        }
+      },
+      "path": "settings.tags[0]",
+      "code": "ERROR_CODE_MIN_LEN_VIOLATED"
+    },
+    {
+      "name": "unselected wrong type",
+      "input": {
+        "update_mask": [
+          "language"
+        ],
+        "settings": {
+          "language": "ru",
+          "theme": false
+        }
+      }
+    }
+  ]
+}

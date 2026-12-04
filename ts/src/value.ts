@@ -25,6 +25,7 @@ import { DurationSchema, TimestampSchema } from "@bufbuild/protobuf/wkt";
 import { isBytes, localBytes } from "./bytes.js";
 import { objectSchema } from "./compute.js";
 import { asDurationNative, asTimestampNative } from "./duration.js";
+import { maskedFields } from "./field_mask.js";
 import type { Schema, Schema_Field } from "./gen/schemapb/schema_pb.js";
 import type { StructValue, Value } from "./gen/schemapb/value_pb.js";
 import {
@@ -420,8 +421,9 @@ export function canonicalStruct(
   active?: (f: Schema_Field) => boolean,
 ): Value {
   const fields: Record<string, Value> = {};
+  const projected = maskedFields(s.fields, m, "", defs).fields;
   for (const [key, el] of Object.entries(m)) {
-    const fld = s.fields.find((f) => f.name === key);
+    const fld = projected.find((f) => f.name === key);
     setOwn(fields, key, fld === undefined ? fromNative(el) : canonicalValue(fld, el, defs, active));
   }
   return structV(fields);

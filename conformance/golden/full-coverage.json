@@ -230,6 +230,18 @@
         }
       },
       {
+        "name": "update_mask",
+        "list": {
+          "items": [
+            {
+              "name": "item",
+              "string": {}
+            }
+          ]
+        },
+        "maskOf": "object_all"
+      },
+      {
         "name": "list_all",
         "list": {
           "items": [
@@ -669,6 +681,18 @@
             }
           },
           {
+            "name": "update_mask",
+            "list": {
+              "items": [
+                {
+                  "name": "item",
+                  "string": {}
+                }
+              ]
+            },
+            "maskOf": "object_all"
+          },
+          {
             "name": "list_all",
             "list": {
               "items": [
@@ -1072,6 +1096,18 @@
             "lt": "2026-06-01T12:00:00Z",
             "lte": "2026-06-01T12:00:00Z"
           }
+        },
+        {
+          "name": "update_mask",
+          "list": {
+            "items": [
+              {
+                "name": "item",
+                "string": {}
+              }
+            ]
+          },
+          "maskOf": "object_all"
         },
         {
           "name": "list_all",

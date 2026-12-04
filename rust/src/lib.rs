@@ -9,6 +9,7 @@ pub mod compute;
 pub mod descriptor;
 pub mod duration;
 pub mod engine;
+mod field_mask;
 pub mod formats;
 pub mod gen;
 pub mod lookup;

@@ -161,6 +161,8 @@ const (
 	ErrorCode_ERROR_CODE_DISCRIMINATOR_MISSING ErrorCode = 70
 	ErrorCode_ERROR_CODE_UNKNOWN_VARIANT       ErrorCode = 71
 	ErrorCode_ERROR_CODE_UNKNOWN_REF           ErrorCode = 72
+	// The update mask is absent, empty or contains an invalid path.
+	ErrorCode_ERROR_CODE_INVALID_FIELD_MASK ErrorCode = 73
 	// CEL layer.
 	ErrorCode_ERROR_CODE_RULE_VIOLATED ErrorCode = 80
 	ErrorCode_ERROR_CODE_EXPR_ERROR    ErrorCode = 81
@@ -207,6 +209,7 @@ var (
 		70: "ERROR_CODE_DISCRIMINATOR_MISSING",
 		71: "ERROR_CODE_UNKNOWN_VARIANT",
 		72: "ERROR_CODE_UNKNOWN_REF",
+		73: "ERROR_CODE_INVALID_FIELD_MASK",
 		80: "ERROR_CODE_RULE_VIOLATED",
 		81: "ERROR_CODE_EXPR_ERROR",
 		90: "ERROR_CODE_INVALID_SCHEMA",
@@ -247,6 +250,7 @@ var (
 		"ERROR_CODE_DISCRIMINATOR_MISSING":   70,
 		"ERROR_CODE_UNKNOWN_VARIANT":         71,
 		"ERROR_CODE_UNKNOWN_REF":             72,
+		"ERROR_CODE_INVALID_FIELD_MASK":      73,
 		"ERROR_CODE_RULE_VIOLATED":           80,
 		"ERROR_CODE_EXPR_ERROR":              81,
 		"ERROR_CODE_INVALID_SCHEMA":          90,
@@ -636,7 +640,7 @@ const file_schemapb_errors_proto_rawDesc = "" +
 	"\x0ePAYLOAD_STRING\x10\x06\x12\x17\n" +
 	"\x13PAYLOAD_STRING_LIST\x10\a\x12\x11\n" +
 	"\rPAYLOAD_COUNT\x10\b\x12\x14\n" +
-	"\x10PAYLOAD_ANY_LIST\x10\t*\xc4)\n" +
+	"\x10PAYLOAD_ANY_LIST\x10\t*\xcf*\n" +
 	"\tErrorCode\x12\x1a\n" +
 	"\x16ERROR_CODE_UNSPECIFIED\x10\x00\x12\xab\x01\n" +
 	"\x18ERROR_CODE_TYPE_MISMATCH\x10\x01\x1a\x8c\x01\xa2\xbb\x18\x87\x01\n" +
@@ -708,7 +712,9 @@ const file_schemapb_errors_proto_rawDesc = "" +
 	"\x1aERROR_CODE_UNKNOWN_VARIANT\x10G\x1a}\xa2\xbb\x18y\n" +
 	"OThe discriminator selects no declared variant; expected lists the variant keys.\x12\x18unknown variant {actual}\x1a\bvariants \a(\x06\x12y\n" +
 	"\x16ERROR_CODE_UNKNOWN_REF\x10H\x1a]\xa2\xbb\x18Y\n" +
-	"5A Ref names a def or identity that is not resolvable.\x12\x17unknown $ref {expected}\x1a\x03ref \x06(\x01\x12\x8d\x01\n" +
+	"5A Ref names a def or identity that is not resolvable.\x12\x17unknown $ref {expected}\x1a\x03ref \x06(\x01\x12\x88\x01\n" +
+	"\x1dERROR_CODE_INVALID_FIELD_MASK\x10I\x1ae\xa2\xbb\x18a\n" +
+	">The update mask must select existing fields using valid paths.\x12\x12invalid field mask\x1a\amask_of \x01(\x01\x12\x8d\x01\n" +
 	"\x18ERROR_CODE_RULE_VIOLATED\x10P\x1ao\xa2\xbb\x18k\n" +
 	"eA CEL rule evaluated to false. expr and rule_id identify the rule; message is the rule author's text. \x01(\x01\x12~\n" +
 	"\x15ERROR_CODE_EXPR_ERROR\x10Q\x1ac\xa2\xbb\x18_\n" +

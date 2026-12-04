@@ -131,6 +131,9 @@ func coverageSchema() *schemapb.Schema {
 			{Name: "timestamp_all", Kind: &schemapb.Schema_Field_Timestamp_{Timestamp: &schemapb.Schema_Field_Timestamp{
 				Default: ts, Gt: ts, Gte: ts, Lt: ts, Lte: ts,
 			}}},
+			{Name: "update_mask", MaskOf: ptr("object_all"), Kind: &schemapb.Schema_Field_List_{List: &schemapb.Schema_Field_List{
+				Items: []*schemapb.Schema_Field{{Name: "item", Kind: &schemapb.Schema_Field_String_{String_: &schemapb.Schema_Field_String{}}}},
+			}}},
 			{Name: "list_all", Kind: &schemapb.Schema_Field_List_{List: &schemapb.Schema_Field_List{
 				Items: []*schemapb.Schema_Field{
 					{Name: "item", Kind: &schemapb.Schema_Field_Bool_{Bool: &schemapb.Schema_Field_Bool{}}},

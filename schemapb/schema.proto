@@ -614,6 +614,11 @@ message Schema {
      * the validation, resolution and masking engines do not interpret them.
      */
     map<string, Value> annotations = 34;
+    /* On a string-list field, names the sibling resource object whose
+     * validation and resolution are limited to the selected field paths.
+     * Empty masks are invalid. A standalone "*" selects the full resource.
+     */
+    optional string mask_of = 35;
   }
 
   /* Stable identity of this schema. Required: the validator rejects a schema
